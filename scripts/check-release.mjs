@@ -114,7 +114,7 @@ console.log(`Git history: scanned ${commits} commits (patches, messages, authors
 const tmp = mkdtempSync(join(tmpdir(), "foxburrow-pack-"));
 let packed = 0;
 try {
-  const out = execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", tmp], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  const out = execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", tmp], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, npm_config_dry_run: "false" } });
   const info = JSON.parse(out)[0];
   const tgz = join(tmp, info.filename);
   execFileSync("tar", ["-xzf", tgz, "-C", tmp]);
