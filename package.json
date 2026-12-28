@@ -1,0 +1,61 @@
+{
+  "name": "@foxburrow/agentwork-mcp",
+  "version": "0.1.0",
+  "description": "Local MCP bridge for AgentWork Web Evidence (api.agentwork.run): live tool list, free samples, and optional local x402 payments with spend caps.",
+  "license": "MIT",
+  "author": "Foxburrow <rookcomps@gmail.com>",
+  "type": "module",
+  "bin": {
+    "agentwork-mcp": "bin/agentwork-mcp.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "configs/",
+    "examples/",
+    "README.md",
+    "SKILL.md",
+    "agent-start.md",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "x402",
+    "agentwork",
+    "web-evidence",
+    "usdc",
+    "base",
+    "algorand",
+    "foxburrow"
+  ],
+  "homepage": "https://api.agentwork.run/docs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/foxburrow-dev/agentwork-mcp.git"
+  },
+  "bugs": {
+    "email": "rookcomps@gmail.com"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "start": "node bin/agentwork-mcp.js",
+    "test": "node --test test/*.test.js",
+    "test:offline": "node --test test/caps.test.js test/config.test.js test/install.test.js test/payment.test.js test/bridge.test.js",
+    "check:release": "node scripts/check-release.mjs",
+    "prepack": "node scripts/check-release.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@x402/avm": "2.35.0",
+    "@x402/core": "2.35.0",
+    "@x402/evm": "2.35.0",
+    "viem": "2.58.15"
+  }
+}

@@ -1,0 +1,3 @@
+[mcp_servers.agentwork]
+command = "npx"
+args = ["-y", "@foxburrow/agentwork-mcp"]
