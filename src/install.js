@@ -1,13 +1,17 @@
 // One-command install helper for Claude Desktop, Claude Code, Cursor and Codex.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync } from "node:fs";
 import { homedir, platform } from "node:os";
+import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { PACKAGE_NAME } from "./version.js";
 
 export const SERVER_KEY = "agentwork";
 export const TARGETS = ["claude", "claude-code", "cursor", "codex"];
 
-export function serverEntry(pkg = PACKAGE_NAME) {
+export function serverEntry(pkg = PACKAGE_NAME, local = false) {
+  if (local) {
+    return { command: process.execPath, args: [fileURLToPath(new URL("../bin/agentwork-mcp.js", import.meta.url))] };
+  }
   return { command: "npx", args: ["-y", pkg] };
 }
 
@@ -31,30 +35,30 @@ export function configLocation(target, { home = homedir(), os = platform(), env 
   }
 }
 
-export function snippet(target, pkg = PACKAGE_NAME) {
-  const e = serverEntry(pkg);
+export function snippet(target, pkg = PACKAGE_NAME, local = false) {
+  const e = serverEntry(pkg, local);
   if (target === "codex") {
-    return `[mcp_servers.${SERVER_KEY}]\ncommand = "${e.command}"\nargs = [${e.args.map((a) => JSON.stringify(a)).join(", ")}]\n`;
+    return `[mcp_servers.${SERVER_KEY}]\ncommand = ${JSON.stringify(e.command)}\nargs = [${e.args.map((a) => JSON.stringify(a)).join(", ")}]\n`;
   }
   const entry = target === "claude-code" ? { type: "stdio", ...e } : e;
   return JSON.stringify({ mcpServers: { [SERVER_KEY]: entry } }, null, 2) + "\n";
 }
 
-function mergeJson(existingText, target, pkg) {
+function mergeJson(existingText, target, pkg, local) {
   let data = {};
   if (existingText && existingText.trim()) {
     data = JSON.parse(existingText);
     if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Existing config is not a JSON object");
   }
   const servers = data.mcpServers && typeof data.mcpServers === "object" ? data.mcpServers : {};
-  const entry = target === "claude-code" ? { type: "stdio", ...serverEntry(pkg) } : serverEntry(pkg);
+  const entry = target === "claude-code" ? { type: "stdio", ...serverEntry(pkg, local) } : serverEntry(pkg, local);
   const replaced = Boolean(servers[SERVER_KEY]);
   data.mcpServers = { ...servers, [SERVER_KEY]: entry };
   return { text: JSON.stringify(data, null, 2) + "\n", replaced };
 }
 
-function mergeToml(existingText, pkg) {
-  const block = snippet("codex", pkg).trimEnd();
+function mergeToml(existingText, pkg, local) {
+  const block = snippet("codex", pkg, local).trimEnd();
   const text = existingText || "";
   const header = new RegExp(`^\\[mcp_servers\\.(${SERVER_KEY}|"${SERVER_KEY}")\\]\\s*$`, "m");
   const m = header.exec(text);
@@ -70,15 +74,15 @@ function mergeToml(existingText, pkg) {
   return { text: text.slice(0, start) + block + "\n" + (after.startsWith("\n") || after === "" ? "" : "\n") + after, replaced: true };
 }
 
-export function install(target, { print = false, project = false, pkg = PACKAGE_NAME, locationOpts = {} } = {}) {
+export function install(target, { print = false, project = false, pkg = PACKAGE_NAME, local = false, locationOpts = {} } = {}) {
   if (!TARGETS.includes(target)) throw new Error(`Unknown target "${target}". Choose one of: ${TARGETS.join(", ")}`);
-  if (print) return { target, printed: true, snippet: snippet(target, pkg), path: configLocation(target, { ...locationOpts, project }) };
+  if (print) return { target, printed: true, snippet: snippet(target, pkg, local), path: configLocation(target, { ...locationOpts, project }) };
   const path = configLocation(target, { ...locationOpts, project });
   const existed = existsSync(path);
   const existing = existed ? readFileSync(path, "utf8") : "";
   let merged;
   try {
-    merged = target === "codex" ? mergeToml(existing, pkg) : mergeJson(existing, target, pkg);
+    merged = target === "codex" ? mergeToml(existing, pkg, local) : mergeJson(existing, target, pkg, local);
   } catch (err) {
     throw new Error(`Could not update ${path}: ${err.message}. Nothing was changed.`);
   }

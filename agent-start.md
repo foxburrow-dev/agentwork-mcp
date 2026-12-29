@@ -5,6 +5,8 @@ Client: `@foxburrow/agentwork-mcp` (Foxburrow).
 
 ## Connect
 
+This package is not yet available on npm. For now, follow "Install from GitHub" in [README.md](README.md) and run `node bin/agentwork-mcp.js install <app> --local`.
+
 Add to your MCP app:
 
 ```json

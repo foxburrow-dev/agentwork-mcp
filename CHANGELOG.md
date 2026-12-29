@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added `install --local` and instructions for running the bridge from a GitHub checkout.
+
 ## 0.1.0
 
 - First release: stdio MCP bridge to https://api.agentwork.run/mcp with live tool pass-through.

@@ -13,6 +13,7 @@ Local MCP bridge for AgentWork Web Evidence (https://api.agentwork.run).
 Usage:
   agentwork-mcp                      Run the stdio MCP bridge (used by your MCP app)
   agentwork-mcp install <app>        Add the bridge to an app: ${TARGETS.join(", ")}
+      --local                        Configure the app to run this local copy (no npm publication needed)
       --print                        Show the config snippet without writing anything
       --project                      Use the project config (claude-code: ./.mcp.json, cursor: ./.cursor/mcp.json)
   agentwork-mcp doctor               Check Node, the remote server, tools, wallet and caps (never prints keys)
@@ -43,11 +44,11 @@ async function main() {
     const target = argv[1];
     if (!target || target.startsWith("--")) {
       process.stderr.write(`Choose an app: ${TARGETS.join(", ")}\n\n`);
-      for (const t of TARGETS) process.stderr.write(`# ${t}\n${snippet(t)}\n`);
+      for (const t of TARGETS) process.stderr.write(`# ${t}\n${snippet(t, undefined, argv.includes("--local"))}\n`);
       process.exitCode = 1;
       return;
     }
-    const r = install(target, { print: argv.includes("--print"), project: argv.includes("--project") });
+    const r = install(target, { local: argv.includes("--local"), print: argv.includes("--print"), project: argv.includes("--project") });
     if (r.printed) {
       process.stdout.write(`# ${target}: ${r.path}\n${r.snippet}`);
       return;

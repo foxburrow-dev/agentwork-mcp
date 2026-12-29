@@ -2,7 +2,7 @@
 
 A small local MCP bridge that connects desktop agent apps to **AgentWork Web Evidence**, the pay-per-call web, PDF, prompt-injection and sanctions-screening service at **https://api.agentwork.run**.
 
-> **Which AgentWork?** This package is the client for the service hosted at `api.agentwork.run` (MCP endpoint `https://api.agentwork.run/mcp`). It is published by Foxburrow as `@foxburrow/agentwork-mcp`. It is not affiliated with other products or npm packages that use the name "AgentWork".
+> **Which AgentWork?** This package is the client for the service hosted at `api.agentwork.run` (MCP endpoint `https://api.agentwork.run/mcp`). It is provided by Foxburrow as `@foxburrow/agentwork-mcp`. It is not affiliated with other products or npm packages that use the name "AgentWork".
 
 - Runs locally with `npx`. Your MCP app talks to it over stdio; it forwards to the remote server over HTTPS.
 - The tool list is read live from the server, so new tools appear without updating this package.
@@ -13,6 +13,26 @@ A small local MCP bridge that connects desktop agent apps to **AgentWork Web Evi
 ## Install
 
 Node.js 18 or newer.
+
+### Install from GitHub
+
+This package is not yet available on npm. Install it from this repository instead:
+
+```bash
+git clone https://github.com/foxburrow-dev/agentwork-mcp.git
+cd agentwork-mcp
+npm ci --omit=dev
+node bin/agentwork-mcp.js install claude --local       # Claude Desktop
+node bin/agentwork-mcp.js install claude-code --local  # Claude Code
+node bin/agentwork-mcp.js install cursor --local       # Cursor
+node bin/agentwork-mcp.js install codex --local        # Codex
+```
+
+Run only the install command for the app you use. Keep the downloaded folder where it is, because the app will run the bridge from there. Check the setup with `node bin/agentwork-mcp.js doctor`.
+
+### Install from npm
+
+Once the package is published to npm:
 
 ```bash
 npx -y @foxburrow/agentwork-mcp install claude        # Claude Desktop
