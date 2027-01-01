@@ -1,5 +1,7 @@
 # AgentWork MCP bridge (Foxburrow)
 
+[![M8ven Score](https://m8ven.ai/badge/mcp/foxburrow-dev-agentwork-mcp-qgt939?v=2187b74a58036564ffed145d143df21f)](https://m8ven.ai/mcp/foxburrow-dev-agentwork-mcp-qgt939?s=readme)
+
 A small local MCP bridge that connects desktop agent apps to **AgentWork Web Evidence**, the pay-per-call web, PDF, prompt-injection and sanctions-screening service at **https://api.agentwork.run**.
 
 > **Which AgentWork?** This package is the client for the service hosted at `api.agentwork.run` (MCP endpoint `https://api.agentwork.run/mcp`). It is provided by Foxburrow as `@foxburrow/agentwork-mcp`. It is not affiliated with other products or npm packages that use the name "AgentWork".
@@ -95,7 +97,38 @@ Algorand signing asks a public Algorand node (Algonode by default) for current t
 
 ## Tools
 
-Tools and prices are listed live by the server. See:
+Tools and prices are listed live by the server. The table below is a snapshot from 1 January 2027; every listed remote tool is forwarded to https://api.agentwork.run/mcp, and `agentwork_examples` runs locally. New remote tools appear automatically. See [src/tool-catalogue.js](src/tool-catalogue.js), [mcp.json](mcp.json) and [server.json](server.json) for the documented declarations.
+
+| Tool | What it does | Base price |
+| --- | --- | --- |
+| `web_read` | Web read / read webpage | $0.003 USDC |
+| `website_change_monitoring` | Website change monitoring | $0.005 USDC |
+| `pdf_text_extraction` | PDF text extraction | $0.01 USDC |
+| `fetch_url` | Fetch URL (compact) | $0.003 USDC |
+| `scrape_url_to_markdown` | Scrape URL to markdown | $0.003 USDC |
+| `uk_attraction_changes` | UK attraction changes | $0.01 USDC |
+| `web_contents` | Web contents (batch URLs to Markdown) | $0.002 USDC per URL |
+| `pdf_info` | PDF pre-check (info) | $0.001 USDC |
+| `prompt_injection_check` | Prompt-injection check | $0.003 USDC |
+| `sanctions_screen` | Sanctions screening (UK, OFAC, EU, UN) | $0.01 USDC |
+| `shopify_csv_preflight` | Shopify product CSV preflight | $0.02 USDC |
+| `site_intelligence_quick` | Site intelligence (quick) | $0.01 USDC |
+| `site_intelligence_full` | Site intelligence (full) | $0.30 USDC |
+| `place_infrastructure_context` | Place & infrastructure context | $0.01 USDC |
+| `bn254_exposure_check` | BN254 exposure check | $0.01 USDC |
+| `mcp_tool_update_check` | MCP tool-update check | $0.02 USDC |
+| `age_gate_check` | Age-gate check | $0.005 USDC |
+| `egress_residency_check` | Data-residency egress preflight | $0.005 USDC |
+| `mcp_skill_audit` | MCP server skill security & drift audit | $0.005 USDC |
+| `web_search` | Web search | $0.003 USDC |
+| `x402_offer_check` | x402 offer pre-pay check | $0.001 USDC |
+| `table_extract` | Table extraction to typed JSON | $0.003 USDC |
+| `domain_info` | Domain WHOIS, DNS and age lookup | $0.005 USDC |
+| `agentwork_examples` | AgentWork free examples | Free |
+
+Some tools cost more or less depending on the options used; the unpaid response always states the actual price.
+
+For current details see:
 
 - Docs: https://api.agentwork.run/docs
 - llms.txt: https://api.agentwork.run/llms.txt

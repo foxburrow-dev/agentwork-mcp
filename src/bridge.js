@@ -17,6 +17,9 @@ import { EXAMPLES_TOOL, examplesToolResult } from "./examples.js";
 import { atomicToUsd } from "./config.js";
 import { VERSION } from "./version.js";
 
+// Documented snapshot only; tools/list below always uses the live remote response.
+export { DOCUMENTED_TOOLS } from "./tool-catalogue.js";
+
 const log = (...a) => process.stderr.write(`[agentwork-mcp] ${a.join(" ")}\n`);
 
 export class Bridge {

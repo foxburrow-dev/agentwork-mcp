@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Documented the current tools for readers and static analysis, added MCP manifests and added the M8ven badge.
 - Added `install --local` and instructions for running the bridge from a GitHub checkout.
 
 ## 0.1.0

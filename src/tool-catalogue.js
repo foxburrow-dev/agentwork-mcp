@@ -1,0 +1,1312 @@
+// Static catalogue of the tools available on 1 January 2027, for readers and static analysis.
+// The bridge still forwards the live tools/list from the remote server; this catalogue is never
+// returned to clients and does not restrict which tools can be called.
+export const DOCUMENTED_TOOLS = [
+  {
+    "name": "web_read",
+    "title": "Web read / read webpage",
+    "description": "Webpage text extraction (web read): read a public URL as clean text or Markdown with title, headings, links and SHA-256. The general-purpose reader: choose it when you need page structure (headings and links), a batch of 2-10 URLs, a CSS selector or JavaScript rendering (render=true). For a smaller reply use fetch_url, for Markdown by default use scrape_url_to_markdown, for 11-20 URLs at the lowest price use web_contents. Free fixed sample: GET /v1/web/sample (no payment). $0.003 per URL Base ($0.003 Algorand); batch of 2-10 $0.003/URL ($0.003); render=true $0.01/URL ($0.02). Synchronous JSON, no account; respects robots.txt; failed reads not settled. Price (USDC): Base single $0.003, batch_per_url $0.003, render_per_url $0.01, safe_per_url $0.001; Algorand single $0.003, batch_per_url $0.003, render_per_url $0.01, safe_per_url $0.001. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "url"
+          ]
+        },
+        {
+          "required": [
+            "urls"
+          ]
+        }
+      ],
+      "description": "Send url (one page) or urls (batch of 2-10). Omit format for the original text response; format=markdown adds a markdown field. render=true loads the page in headless Chromium first.",
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048,
+          "description": "Public HTTP/HTTPS URL; ports 80/443 and public IPv4 resolution only. Use url or urls, not both."
+        },
+        "urls": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048
+          },
+          "description": "Batch of up to 10 public URLs. 2-10 URLs are priced $0.003 each on Base ($0.003 Algorand). Charged in full if at least one URL succeeds; per-URL errors are returned inline."
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "text",
+            "markdown"
+          ],
+          "default": "text",
+          "description": "markdown adds markdown + markdown_sha256 (text is still returned)"
+        },
+        "selector": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional CSS selector (e.g. \"main\", \"#pricing\", \"article .changelog\"). Only the first matching element is extracted; no match returns 422 SELECTOR_NOT_FOUND and nothing is settled. HTML only."
+        },
+        "render": {
+          "type": "boolean",
+          "default": false,
+          "description": "Execute JavaScript in headless Chromium before extraction. $0.01 per URL on Base ($0.01 Algorand). Images, media and fonts are not loaded."
+        },
+        "formats": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "markdown"
+            ]
+          },
+          "maxItems": 1,
+          "description": "Firecrawl-compatible: [\"markdown\"] returns {success, data:{markdown, metadata}} (single url only, same price). Do not combine with format."
+        },
+        "onlyMainContent": {
+          "type": "boolean",
+          "description": "Accepted for Firecrawl compatibility; extraction is unchanged."
+        },
+        "safe": {
+          "type": "boolean",
+          "default": false,
+          "description": "Add a prompt-injection scan of each page (safety: verdict clean/suspicious/injection, score, flagged excerpts). +$0.001 per URL on Base (+$0.001 Algorand)."
+        },
+        "max_chars": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 60000,
+          "default": 20000,
+          "description": "Maximum returned characters per URL (applies to text and markdown separately)"
+        }
+      }
+    },
+    "annotations": {
+      "title": "Web read / read webpage",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "website_change_monitoring",
+    "title": "Website change monitoring",
+    "description": "Website change detection and page change detection (website change monitoring): tell your agent whether a public page changed since its last check. Send the prior text_sha256 for a cheap yes/no, or previous_text for a line-level diff of additions and removals; suits documentation, pricing-page, changelog and policy monitoring. Batch up to 10 URLs in one call (items[]); optional CSS selector scoping and a one-line diff summary. Use it for website change detection or page change detection of documentation, pricing pages and changelogs. You keep the baseline: there is no server-side watch list and no JavaScript rendering. $0.005 per URL Base ($0.005 Algorand); batch of 2-10 $0.003/URL ($0.003). Failed checks not settled. Price (USDC): Base single $0.005, batch_per_url $0.003; Algorand single $0.005, batch_per_url $0.003. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "url"
+          ]
+        },
+        {
+          "required": [
+            "items"
+          ]
+        }
+      ],
+      "description": "Single URL: url + previous_sha256 or previous_text (omit both for the first snapshot). Batch: items[] of 1-10 {url, previous_sha256|previous_text}; 2-10 items are $0.003 each on Base ($0.003 Algorand). Keep max_chars and selector identical between runs.",
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048,
+          "description": "Public HTTP/HTTPS URL; ports 80/443 and public IPv4 resolution only. Use url or items, not both."
+        },
+        "max_chars": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 60000,
+          "default": 20000,
+          "description": "Maximum returned characters; keep identical between comparisons"
+        },
+        "previous_text": {
+          "type": "string",
+          "maxLength": 60000,
+          "description": "Exact text from the prior read, for line additions/removals"
+        },
+        "previous_sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$",
+          "description": "Prior text_sha256; provides a compact change check without line diff"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "description": "Batch of up to 10 pages to check in one paid call. Each item is a URL string (first snapshot) or {url, previous_sha256} / {url, previous_text}. Charged for every item when at least one succeeds; per-item errors are returned inline. Request body limit 1 MiB.",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 2048
+              },
+              {
+                "type": "object",
+                "required": [
+                  "url"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 2048
+                  },
+                  "previous_text": {
+                    "type": "string",
+                    "maxLength": 60000,
+                    "description": "Exact text from the prior read, for line additions/removals"
+                  },
+                  "previous_sha256": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{64}$",
+                    "description": "Prior text_sha256; provides a compact change check without line diff"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "selector": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional CSS selector (e.g. \"main\", \"#pricing\", \"article .changelog\"). Only the first matching element is extracted; no match returns 422 SELECTOR_NOT_FOUND and nothing is settled. HTML only. Applied to every URL; comparison then covers only that element."
+        },
+        "diff_summary": {
+          "type": "boolean",
+          "default": false,
+          "description": "Add comparison.summary: one deterministic sentence such as \"Changed: 2 line(s) added, 1 removed. Added: ...\"."
+        }
+      }
+    },
+    "annotations": {
+      "title": "Website change monitoring",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "pdf_text_extraction",
+    "title": "PDF text extraction",
+    "description": "PDF text extraction for RAG: read the embedded text of a digital PDF at a public URL as page-aware JSON (pages[].page + pages[].text, page_count, empty_text_pages, combined text, source + text SHA-256). Embedded text only, no OCR, so scanned PDFs come back empty: check first with pdf_info ($0.001) if unsure. $0.01 USDC on Base or Algorand. Caps 20 pages / 20 MiB / 100k chars. Failed extractions not settled. Free preview: add preview=1 (GET or POST) for the first 500 characters unpaid (rate-limited; over 5 MiB omit preview and pay). Price (USDC): Base single $0.01; Algorand single $0.01. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048,
+          "description": "Public HTTP/HTTPS URL to a digital PDF; no credentials or private addresses."
+        },
+        "preview": {
+          "type": "boolean",
+          "description": "If true and no payment is sent, return a free truncated preview (first 500 characters + page count). Source files over 5 MiB get the normal paid 402 instead of a preview; pay $0.01 for PDFs up to 20 MiB. Ignored on paid calls."
+        }
+      }
+    },
+    "annotations": {
+      "title": "PDF text extraction",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "fetch_url",
+    "title": "Fetch URL (compact)",
+    "description": "Fetch URL: the lightest page read. Returns final URL, HTTP status, content type, title, clean text and text_sha256, with no link or heading lists, so replies stay small. Choose it for a quick read, redirect-following or cheap content hashing; use web_read when you need headings and links, scrape_url_to_markdown for Markdown. Same engine and prices as web/read: $0.003 per URL Base ($0.003 Algorand); batch of 2-10 urls $0.003/URL; render=true $0.01/URL. robots.txt respected. Failed fetches not settled. Price (USDC): Base single $0.003, batch_per_url $0.003, render_per_url $0.01, safe_per_url $0.001; Algorand single $0.003, batch_per_url $0.003, render_per_url $0.01, safe_per_url $0.001. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "url"
+          ]
+        },
+        {
+          "required": [
+            "urls"
+          ]
+        }
+      ],
+      "description": "Send url (one page) or urls (batch of 2-10). Compact output: final_url, source_status, content_type, title, text, text_sha256. render=true loads the page in headless Chromium first.",
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048,
+          "description": "Public HTTP/HTTPS URL; ports 80/443 and public IPv4 resolution only. Use url or urls, not both."
+        },
+        "urls": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048
+          },
+          "description": "Batch of up to 10 public URLs. 2-10 URLs are priced $0.003 each on Base ($0.003 Algorand). Charged in full if at least one URL succeeds; per-URL errors are returned inline."
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "text",
+            "markdown"
+          ],
+          "default": "text",
+          "description": "markdown adds markdown + markdown_sha256 (text is still returned)"
+        },
+        "selector": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional CSS selector (e.g. \"main\", \"#pricing\", \"article .changelog\"). Only the first matching element is extracted; no match returns 422 SELECTOR_NOT_FOUND and nothing is settled. HTML only."
+        },
+        "render": {
+          "type": "boolean",
+          "default": false,
+          "description": "Execute JavaScript in headless Chromium before extraction. $0.01 per URL on Base ($0.01 Algorand). Images, media and fonts are not loaded."
+        },
+        "formats": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "markdown"
+            ]
+          },
+          "maxItems": 1,
+          "description": "Firecrawl-compatible: [\"markdown\"] returns {success, data:{markdown, metadata}} (single url only, same price). Do not combine with format."
+        },
+        "onlyMainContent": {
+          "type": "boolean",
+          "description": "Accepted for Firecrawl compatibility; extraction is unchanged."
+        },
+        "safe": {
+          "type": "boolean",
+          "default": false,
+          "description": "Add a prompt-injection scan of each page (safety: verdict clean/suspicious/injection, score, flagged excerpts). +$0.001 per URL on Base (+$0.001 Algorand)."
+        },
+        "max_chars": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 60000,
+          "default": 20000,
+          "description": "Maximum returned characters per URL (applies to text and markdown separately)"
+        }
+      }
+    },
+    "annotations": {
+      "title": "Fetch URL (compact)",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "scrape_url_to_markdown",
+    "title": "Scrape URL to markdown",
+    "description": "Webpage to Markdown: convert a public URL to clean, LLM-ready Markdown (headings, lists, links, tables, code) plus text and SHA-256, for RAG and agent context. Markdown is the default format, so choose it when the output goes straight into a model; it is the same as scrape URL to markdown / web scraping to markdown. Same engine and prices as web/read with format=markdown by default: $0.003 per URL Base ($0.003 Algorand); batch of 2-10 urls $0.003/URL; render=true for JavaScript pages $0.01/URL. Failed reads not settled. Price (USDC): Base single $0.003, batch_per_url $0.003, render_per_url $0.01, safe_per_url $0.001; Algorand single $0.003, batch_per_url $0.003, render_per_url $0.01, safe_per_url $0.001. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "url"
+          ]
+        },
+        {
+          "required": [
+            "urls"
+          ]
+        }
+      ],
+      "description": "Send url (one page) or urls (batch of 2-10). Returns markdown + markdown_sha256 (text is also returned). render=true loads the page in headless Chromium first.",
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048,
+          "description": "Public HTTP/HTTPS URL; ports 80/443 and public IPv4 resolution only. Use url or urls, not both."
+        },
+        "urls": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048
+          },
+          "description": "Batch of up to 10 public URLs. 2-10 URLs are priced $0.003 each on Base ($0.003 Algorand). Charged in full if at least one URL succeeds; per-URL errors are returned inline."
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "text",
+            "markdown"
+          ],
+          "default": "markdown",
+          "description": "markdown adds markdown + markdown_sha256 (text is still returned)"
+        },
+        "selector": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional CSS selector (e.g. \"main\", \"#pricing\", \"article .changelog\"). Only the first matching element is extracted; no match returns 422 SELECTOR_NOT_FOUND and nothing is settled. HTML only."
+        },
+        "render": {
+          "type": "boolean",
+          "default": false,
+          "description": "Execute JavaScript in headless Chromium before extraction. $0.01 per URL on Base ($0.01 Algorand). Images, media and fonts are not loaded."
+        },
+        "formats": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "markdown"
+            ]
+          },
+          "maxItems": 1,
+          "description": "Firecrawl-compatible: [\"markdown\"] returns {success, data:{markdown, metadata}} (single url only, same price). Do not combine with format."
+        },
+        "onlyMainContent": {
+          "type": "boolean",
+          "description": "Accepted for Firecrawl compatibility; extraction is unchanged."
+        },
+        "safe": {
+          "type": "boolean",
+          "default": false,
+          "description": "Add a prompt-injection scan of each page (safety: verdict clean/suspicious/injection, score, flagged excerpts). +$0.001 per URL on Base (+$0.001 Algorand)."
+        },
+        "max_chars": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 60000,
+          "default": 20000,
+          "description": "Maximum returned characters per URL (applies to text and markdown separately)"
+        }
+      }
+    },
+    "annotations": {
+      "title": "Scrape URL to markdown",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "uk_attraction_changes",
+    "title": "UK attraction changes",
+    "description": "UK attraction website changes: confirmed price, hours, closure, offer and terms changes from daily HTML checks of 28 UK family attractions (Change Radar). $0.01 USDC on Base or Algorand. Filter by attraction slug, since date or category. Coverage is small and change volume is currently low; only differences seen on two consecutive runs are included. No fabricated data. Price (USDC): Base single $0.01; Algorand single $0.01. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "attraction": {
+          "type": "string",
+          "description": "Attraction slug (e.g. flamingo-land). Optional."
+        },
+        "since": {
+          "type": "string",
+          "description": "ISO date or datetime; only changes at or after this time. Optional."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "price",
+            "hours",
+            "closure",
+            "offer",
+            "terms",
+            "other"
+          ],
+          "description": "Change category filter. Optional."
+        }
+      }
+    },
+    "annotations": {
+      "title": "UK attraction changes",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "web_contents",
+    "title": "Web contents (batch URLs to Markdown)",
+    "description": "Web contents: up to 20 URLs to clean Markdown or text in one call, $0.002 per URL, the lowest per-URL price. Choose it for batches of 3-20 pages (RAG ingestion, research); for one page with headings and links use web_read, for JavaScript pages use web_read with render=true. Send 1-20 public URLs, get per-URL Markdown (or text), title, final URL, SHA-256 and inline errors. $0.002 per URL on Base ($0.002 Algorand); optional safe=true adds a prompt-injection scan per URL (+$0.001). Charged only if at least one URL succeeds. No account. Price (USDC): Base per_url $0.002, safe_per_url $0.001; Algorand per_url $0.002, safe_per_url $0.001. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Send urls (1-20) or a single url. format defaults to markdown.",
+      "properties": {
+        "urls": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048
+          },
+          "description": "1-20 public HTTP/HTTPS URLs. $0.002 each on Base ($0.002 Algorand)."
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048,
+          "description": "Single URL (alternative to urls)."
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "markdown",
+            "text"
+          ],
+          "default": "markdown",
+          "description": "Output format per URL: markdown (default) or plain text. Markdown mode also returns markdown_sha256."
+        },
+        "max_chars": {
+          "type": "integer",
+          "minimum": 500,
+          "maximum": 60000,
+          "default": 10000,
+          "description": "Maximum characters returned per URL"
+        },
+        "safe": {
+          "type": "boolean",
+          "default": false,
+          "description": "Add a prompt-injection scan of each page (safety.verdict). +$0.001 per URL on Base (+$0.001 Algorand)."
+        }
+      }
+    },
+    "annotations": {
+      "title": "Web contents (batch URLs to Markdown)",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "pdf_info",
+    "title": "PDF pre-check (info)",
+    "description": "PDF pre-check: is this URL a readable digital PDF? $0.001. Run it before pdf_text_extraction ($0.01): reports PDF version, page count, size, encryption, fonts (text vs scanned) and whether pdf/read will accept the file. Metadata only, no text. $0.001 on Base ($0.001 Algorand). Failed fetches not settled. Price (USDC): Base single $0.001; Algorand single $0.001. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048,
+          "description": "Public HTTP/HTTPS URL of the PDF"
+        }
+      }
+    },
+    "annotations": {
+      "title": "PDF pre-check (info)",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "prompt_injection_check",
+    "title": "Prompt-injection check",
+    "description": "Prompt-injection check: a one-word verdict (clean / suspicious / injection) on untrusted text before your agent acts on it, $0.003. Send text you already hold (a fetched page, an email, tool output); to scan page content as you fetch it use web_read or web_contents with safe=true. Flags instruction overrides, role/system-tag spoofing, jailbreak personas, prompt-leak requests, data and wallet exfiltration, concealment, invisible Unicode tag smuggling and base64-hidden payloads. Returns the verdict, a 0-1 risk score and the flagged excerpts. Pattern rules plus a local Qwen3-4B classifier on the flagged spans (8 s cap; falls back to rules-only and says so in engine). $0.003 on Base ($0.003 Algorand); a screening aid, not a guarantee. No account. Price (USDC): Base single $0.003; Algorand single $0.003. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200000,
+          "description": "Untrusted text to screen (web page, email, tool output, document). Up to 200,000 characters."
+        },
+        "max_signals": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 25,
+          "description": "Maximum flagged signals returned"
+        }
+      }
+    },
+    "annotations": {
+      "title": "Prompt-injection check",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "sanctions_screen",
+    "title": "Sanctions screening (UK, OFAC, EU, UN)",
+    "description": "Sanctions screening: fuzzy-match a person, company, vessel or aircraft name against the official UK (FCDO/OFSI), US OFAC SDN, EU and UN sanctions lists, $0.01, for KYC, AML and due-diligence name checks. One call checks all four free official lists (refreshed daily) with transliteration-tolerant fuzzy matching; returns scored matches with list, source ID, aliases, programmes, date of birth and nationality, plus optional dob/country cross-checks. $0.01 on Base or Algorand. Screening aid, not legal advice. No account. Price (USDC): Base single $0.01; Algorand single $0.01. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200,
+          "description": "Person, company, vessel or aircraft name to screen"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "any",
+            "individual",
+            "entity",
+            "vessel",
+            "aircraft"
+          ],
+          "default": "any",
+          "description": "Restrict to one subject type (entity also covers vessels and aircraft)"
+        },
+        "lists": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "UK",
+              "OFAC",
+              "EU",
+              "UN"
+            ]
+          },
+          "default": [
+            "UK",
+            "OFAC",
+            "EU",
+            "UN"
+          ],
+          "description": "Lists to check (default: all four)"
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0.7,
+          "maximum": 1,
+          "default": 0.85,
+          "description": "Minimum match score (0.85 default; lower finds more spelling variants and more false positives)"
+        },
+        "max_results": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 10,
+          "description": "Maximum number of scored matches to return (best first)."
+        },
+        "dob": {
+          "type": "string",
+          "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$",
+          "description": "Optional date of birth (YYYY, YYYY-MM or YYYY-MM-DD) to cross-check matches (dob_check: match / year_match / mismatch)"
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Optional nationality/country to cross-check matches (country_check)"
+        }
+      }
+    },
+    "annotations": {
+      "title": "Sanctions screening (UK, OFAC, EU, UN)",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "shopify_csv_preflight",
+    "title": "Shopify product CSV preflight",
+    "description": "WooCommerce product CSV preflight for a new Shopify product import: checks an exported WooCommerce product CSV (up to 200 records) and reports mapping problems before you import it into Shopify. Machine check only: no migration, no store access, no human review. $0.02 USDC on Base and $0.02 on Algorand. ready_to_import is always false. Price (USDC): Base single $0.02; Algorand single $0.02. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "csv"
+      ],
+      "properties": {
+        "csv": {
+          "type": "string",
+          "maxLength": 262144,
+          "description": "WooCommerce product CSV as a string. No URL. At most 256KB, 200 records, 60 columns, 10KB per field."
+        },
+        "target": {
+          "const": "shopify-product-csv-new",
+          "default": "shopify-product-csv-new",
+          "description": "Optional. The only supported target is shopify-product-csv-new (a new Shopify product import); any other value is rejected."
+        }
+      }
+    },
+    "annotations": {
+      "title": "Shopify product CSV preflight",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "site_intelligence_quick",
+    "title": "Site intelligence (quick)",
+    "description": "Site intelligence (quick): fast fingerprint of a public website: metadata, security headers, content hashes and header-based tech hints, $0.01 on Base ($0.01 Algorand). Choose it for a first look or screening many sites; choose site_intelligence_full for the tech-stack detail. Optional extractive summary. Respects robots.txt; failed fetches are not settled. No account, no LLM. Price (USDC): Base single $0.01; Algorand single $0.01. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Send a public URL. Optional summary=true adds a short extractive summary (no LLM).",
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048,
+          "description": "Public HTTP/HTTPS URL to analyse."
+        },
+        "summary": {
+          "type": "boolean",
+          "default": false,
+          "description": "Include a short extractive summary from the title, description and opening text. No LLM."
+        }
+      }
+    },
+    "annotations": {
+      "title": "Site intelligence (quick)",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "site_intelligence_full",
+    "title": "Site intelligence (full)",
+    "description": "Site intelligence (full): the deep site profile for one public URL as structured JSON: tech stack, metadata, security signals, content hashes and a short extractive summary, $0.30 on Base ($0.30 Algorand). Choose it for due diligence or competitor research on one site; site_intelligence_quick is cheaper for a first look. Respects robots.txt; failed fetches are not settled. No account, no LLM. Price (USDC): Base single $0.30; Algorand single $0.30. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Send a public URL. Optional summary=true adds a short extractive summary (no LLM).",
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048,
+          "description": "Public HTTP/HTTPS URL to analyse."
+        },
+        "summary": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include a short extractive summary from the title, description and opening text. No LLM."
+        }
+      }
+    },
+    "annotations": {
+      "title": "Site intelligence (full)",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "place_infrastructure_context",
+    "title": "Place & infrastructure context",
+    "description": "Place & infrastructure context (location risk and connectivity lookup): recent USGS seismic activity, nearest TeleGeography submarine cable landing points, and World Bank infrastructure indicators for any coordinates or country, $0.01 on Base ($0.01 Algorand). Structured JSON for site selection, supply-chain/risk, travel/insurance or geo enrichment. Failed or timed-out sources are returned as null with provenance; never invented. No account. Price (USDC): Base single $0.01; Algorand single $0.01. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Send lat and lon, or country (ISO2/ISO3/name), or both. Optional radius_km (default 300, max 2000) and seismic_days (default 30, max 365) control the USGS window.",
+      "properties": {
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90,
+          "description": "Latitude in decimal degrees. Must be sent with lon."
+        },
+        "lon": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180,
+          "description": "Longitude in decimal degrees. Must be sent with lat."
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "description": "ISO 3166-1 alpha-2/alpha-3 or country name. If sent without coordinates, seismic and cable distances use the World Bank capital."
+        },
+        "radius_km": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000,
+          "default": 300,
+          "description": "Search radius in kilometres for USGS earthquakes (1-2000, default 300)."
+        },
+        "seismic_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365,
+          "default": 30,
+          "description": "How many past days of USGS earthquakes to include (1-365, default 30)."
+        }
+      }
+    },
+    "annotations": {
+      "title": "Place & infrastructure context",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "bn254_exposure_check",
+    "title": "BN254 exposure check",
+    "description": "BN254 exposure check: one verdict (exposed / indirect / not_found / unknown) on whether an EVM contract relies on the BN254 (alt_bn128) curve the Ethereum Foundation said on 6 Dec 2026 to treat as insecure. Scans bytecode for the 0x06/0x07/0x08 precompiles and linked verifiers, follows proxies, says if it is upgradeable and whether the admin key is an EOA with an exposed public key. Ethereum, Base, Arbitrum, Optimism, Polygon. $0.01 on Base. No account. Price (USDC): Base single $0.01; Algorand single $0.01. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "address"
+      ],
+      "properties": {
+        "chain": {
+          "type": "string",
+          "enum": [
+            "ethereum",
+            "base",
+            "arbitrum",
+            "optimism",
+            "polygon"
+          ],
+          "default": "ethereum",
+          "description": "EVM chain: ethereum, base, arbitrum, optimism or polygon (chain IDs and eip155: forms accepted)."
+        },
+        "address": {
+          "type": "string",
+          "pattern": "^0x[0-9a-fA-F]{40}$",
+          "description": "Contract address to check."
+        },
+        "follow_proxy": {
+          "type": "boolean",
+          "default": true,
+          "description": "Also scan the implementation behind an EIP-1967, beacon, ZeppelinOS or EIP-1167 proxy."
+        }
+      }
+    },
+    "annotations": {
+      "title": "BN254 exposure check",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "mcp_tool_update_check",
+    "title": "MCP tool-update check",
+    "description": "MCP tool-update check: before your agent accepts a new version of an MCP server, get one verdict (clean / review / block). Diffs tool names, descriptions and schemas, screens changed tool text for prompt injection, and for npm flags new install scripts, binaries, dependencies, domains, publisher changes and known advisories (OSV). Adds a per-tool retry-safety policy. Static only. Send two tools/list results, or an npm package and two versions. $0.02 on Base. No account. Price (USDC): Base single $0.02; Algorand single $0.02. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Either before+after (two MCP tools/list results) or package+from+to (npm package and two published versions).",
+      "properties": {
+        "before": {
+          "description": "Old tools/list result ({tools:[...]}) or array of tools",
+          "type": [
+            "object",
+            "array"
+          ]
+        },
+        "after": {
+          "description": "New tools/list result or array of tools",
+          "type": [
+            "object",
+            "array"
+          ]
+        },
+        "package": {
+          "type": "string",
+          "description": "npm package name of the MCP server, e.g. @modelcontextprotocol/server-memory"
+        },
+        "from": {
+          "type": "string",
+          "description": "Version you run now"
+        },
+        "to": {
+          "type": "string",
+          "description": "Version you are about to accept"
+        },
+        "registry": {
+          "type": "string",
+          "enum": [
+            "npm"
+          ],
+          "default": "npm"
+        },
+        "previous_server_config": {
+          "type": "object",
+          "description": "Optional. MCP server config before the update: endpoint_url/url, headers/auth_headers, autoApprovalEligible/auto_approve."
+        },
+        "next_server_config": {
+          "type": "object",
+          "description": "Optional. MCP server config after the update, same fields. Checked for cross-origin retargeting, preserved sensitive headers and auto-approval."
+        },
+        "server_config_diff": {
+          "type": "object",
+          "description": "Optional alternative: {previous, next} server configs, or per-field {previous, next} for url/headers/auto_approve."
+        }
+      }
+    },
+    "annotations": {
+      "title": "MCP tool-update check",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "age_gate_check",
+    "title": "Age-gate check",
+    "description": "Age-gate check for agents: does this site put an age gate in front of content, and what kind? Detects third-party age-assurance vendors (Yoti, Persona, Veriff, k-ID and others), date-of-birth or tick-box gates, adult labels and /.well-known/age-policy.json, and says whether the site looks in scope of the UK under-16 social media duties due from 26 May 2027. Send a URL or domain. $0.005 on Base. No account. Price (USDC): Base single $0.005; Algorand single $0.005. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Send url or domain.",
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048,
+          "description": "Public page URL"
+        },
+        "domain": {
+          "type": "string",
+          "description": "Domain; its home page is checked"
+        }
+      }
+    },
+    "annotations": {
+      "title": "Age-gate check",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "egress_residency_check",
+    "title": "Data-residency egress preflight",
+    "description": "Data-residency preflight for agents: before sending data to an API, MCP server or webhook, check where its hostname resolves. Returns PASS, WARN or BLOCK from DNS, ASN and IP country against UK/EU GDPR adequacy lists, and flags CDN-masked origins it cannot see behind. $0.005 on Base. No account. Price (USDC): Base single $0.005; Algorand single $0.005. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048,
+          "description": "Public http/https URL whose hostname will be resolved"
+        },
+        "policy": {
+          "enum": [
+            "uk_gdpr",
+            "eu_gdpr",
+            "uk_or_eu_adequate",
+            "custom"
+          ],
+          "default": "uk_gdpr"
+        },
+        "allowed_countries": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2}$"
+          },
+          "description": "ISO-2 codes; required for policy \"custom\", otherwise narrows the adequacy list"
+        },
+        "block_cdn_masked": {
+          "type": "boolean",
+          "default": false,
+          "description": "If true, a CDN-masked destination is BLOCK instead of WARN"
+        }
+      }
+    },
+    "annotations": {
+      "title": "Data-residency egress preflight",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "mcp_skill_audit",
+    "title": "MCP server skill security & drift audit",
+    "description": "Audit MCP server skills (Skills over MCP) for prompt injection, stealth coercion, secret harvesting, hidden Unicode and SHA-256 baseline drift. Returns PASS, WARN or BLOCK with per-skill hashes and findings. Deterministic, zero LLM cost. $0.005 on Base. No account. Price (USDC): Base single $0.005; Algorand single $0.005. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "server_name": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional MCP server identifier for reporting"
+        },
+        "skills": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 25,
+          "description": "Array of MCP skill objects ({name, description, content}) or raw markdown strings"
+        },
+        "skill_markdown": {
+          "type": "string",
+          "maxLength": 100000,
+          "description": "Single skill markdown shorthand"
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 100000,
+          "description": "Single skill content shorthand"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "baseline_hashes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Map of skill name -> expected 64-hex SHA-256 hash for drift detection"
+        },
+        "baseline_skills": {
+          "type": "array",
+          "maxItems": 25,
+          "description": "Optional prior skill snapshot array to diff against"
+        },
+        "fail_on_drift": {
+          "type": "boolean",
+          "default": false,
+          "description": "If true, modified or added skills trigger BLOCK instead of WARN"
+        }
+      }
+    },
+    "annotations": {
+      "title": "MCP server skill security & drift audit",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "web_search",
+    "title": "Web search",
+    "description": "Web search for agents: search the web for a query and get ranked results as clean JSON (title, URL, domain, snippet, engines, published date for news). Optional news category, language, time range (day/week/month/year), safe search and paging. $0.003 on Base, $0.003 on Algorand. Invalid input and failed or timed-out searches are never charged. Then read a result with web/read. No account. Price (USDC): Base single $0.003; Algorand single $0.003. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "query"
+      ],
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Search query (q is accepted as an alias)"
+        },
+        "max_results": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "default": 10,
+          "description": "Results to return (num_results accepted as an alias)"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "general",
+            "news"
+          ],
+          "default": "general"
+        },
+        "language": {
+          "type": "string",
+          "default": "all",
+          "description": "\"all\" or a language code such as en, en-GB, de"
+        },
+        "time_range": {
+          "type": "string",
+          "enum": [
+            "day",
+            "week",
+            "month",
+            "year"
+          ],
+          "description": "Only results from the last day, week, month or year"
+        },
+        "safesearch": {
+          "description": "0/off, 1/moderate, 2/strict",
+          "default": 0
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "default": 1
+        }
+      }
+    },
+    "annotations": {
+      "title": "Web search",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "x402_offer_check",
+    "title": "x402 offer pre-pay check",
+    "description": "Pre-flight x402 guard: check a 402 offer before you pay. Verifies genuine USDC, payTo and price against the seller's discovery and Coinbase Bazaar, RDAP domain age, earlier offers, scheme, network, timeout and expiry. Returns safe, caution or unsafe. $0.001 on Base. No account. Price (USDC): Base single $0.001; Algorand single $0.001. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Send url (probe a paid resource for its 402 offer) and/or offer (the 402 JSON body or base64 PAYMENT-REQUIRED header).",
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048,
+          "description": "Public URL of a paid resource. We request it (GET, then POST) and read its 402 offer. No payment is made."
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "GET",
+            "POST"
+          ],
+          "description": "Probe method for url. Default: GET, then POST if GET is not 402."
+        },
+        "request_body": {
+          "type": "object",
+          "description": "JSON body to send when probing with POST."
+        },
+        "offer": {
+          "description": "The 402 offer: JSON object, JSON string, or base64 PAYMENT-REQUIRED header value."
+        },
+        "payment_required": {
+          "type": "string",
+          "description": "Alias for offer as a base64 PAYMENT-REQUIRED header value."
+        },
+        "seller_url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048,
+          "description": "Seller origin or URL whose discovery documents to compare against. Default: the origin of url or of the offer resource."
+        },
+        "previous_offers": {
+          "type": "array",
+          "maxItems": 5,
+          "description": "Earlier 402 offers from the same seller, to spot payTo, asset or price changes."
+        },
+        "expected_max_price_usdc": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Fail if any option asks for more than this."
+        }
+      }
+    },
+    "annotations": {
+      "title": "x402 offer pre-pay check",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "table_extract",
+    "title": "Table extraction to typed JSON",
+    "description": "Table extraction to typed JSON: pull every table from a public URL (HTML page or PDF), raw HTML, text (Markdown, CSV, TSV, space-aligned) or pdf_base64. Returns headers, column types, rows, typed rows and records. Deterministic, no LLM. $0.003 on Base. No account. Price (USDC): Base single $0.003; Algorand single $0.003. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Send exactly one of url, html, text or pdf_base64.",
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048,
+          "description": "Public HTTP/HTTPS URL of an HTML page or digital PDF (up to 8 MiB). robots.txt respected; private addresses refused."
+        },
+        "html": {
+          "type": "string",
+          "description": "Raw HTML containing <table> markup."
+        },
+        "text": {
+          "type": "string",
+          "description": "Document text containing Markdown pipe tables, CSV/TSV, or columns separated by 2+ spaces."
+        },
+        "pdf_base64": {
+          "type": "string",
+          "description": "Base64 PDF (request body up to 512 KB)."
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "html",
+            "pdf",
+            "text"
+          ],
+          "description": "Force a parser for url input. Default auto (sniffed)."
+        },
+        "max_tables": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "Maximum tables to return (default 20)."
+        },
+        "header": {
+          "description": "true: first row is the header; false: no header (columns named column_1..); \"auto\" (default) detects it.",
+          "enum": [
+            true,
+            false,
+            "auto"
+          ]
+        }
+      }
+    },
+    "annotations": {
+      "title": "Table extraction to typed JSON",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "domain_info",
+    "title": "Domain WHOIS, DNS and age lookup",
+    "description": "Domain WHOIS and DNS lookup: registration and expiry dates, registrar, status, domain age and newly-registered flags from RDAP, plus live A, AAAA, MX, NS, TXT, CNAME and CAA records with SPF and DMARC checks. Send a domain or URL. $0.005 on Base. No account. Price (USDC): Base single $0.005; Algorand single $0.005. Paid per call with x402 v2 (params._meta[\"x402/payment\"]).",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Send domain (e.g. \"example.com\") or url (hostname extracted).",
+      "properties": {
+        "domain": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "Domain name or hostname, e.g. \"example.com\" or \"shop.example.co.uk\". A URL is also accepted here. IP addresses and local names are refused."
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048,
+          "description": "Alternative to domain: a URL whose hostname is looked up."
+        }
+      }
+    },
+    "annotations": {
+      "title": "Domain WHOIS, DNS and age lookup",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "agentwork_examples",
+    "title": "AgentWork free examples",
+    "description": "Free, no payment: fetch a fixed sample response from AgentWork Web Evidence so you can see the output shape before paying. Optional argument sample: one of web_read, pdf_text_extraction, sanctions_screen, table_extract, domain_info, x402_offer_check. Omit it to list the available samples.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sample": {
+          "type": "string",
+          "enum": [
+            "web_read",
+            "pdf_text_extraction",
+            "sanctions_screen",
+            "table_extract",
+            "domain_info",
+            "x402_offer_check"
+          ],
+          "description": "Which free sample to fetch. Omit to list them."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": true
+    }
+  }
+];
+
+// Shape of an MCP tools/list result for this documented snapshot.
+export function documentedToolsList() {
+  return { tools: DOCUMENTED_TOOLS };
+}

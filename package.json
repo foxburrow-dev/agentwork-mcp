@@ -13,6 +13,8 @@
     "src/",
     "configs/",
     "examples/",
+    "server.json",
+    "mcp.json",
     "README.md",
     "SKILL.md",
     "agent-start.md",
@@ -47,7 +49,7 @@
   "scripts": {
     "start": "node bin/agentwork-mcp.js",
     "test": "node --test test/*.test.js",
-    "test:offline": "node --test test/local-install.test.js test/caps.test.js test/config.test.js test/install.test.js test/payment.test.js test/bridge.test.js",
+    "test:offline": "node --test test/local-install.test.js test/caps.test.js test/config.test.js test/install.test.js test/payment.test.js test/bridge.test.js test/tool-catalogue.test.js",
     "check:release": "node scripts/check-release.mjs"
   },
   "dependencies": {
